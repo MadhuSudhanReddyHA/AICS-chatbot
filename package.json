@@ -1,0 +1,17 @@
+{
+  "name": "ai-cs-chatbot",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "predev": "node scripts/check-expiration.js",
+    "dev": "concurrently -n backend,frontend -c blue,green \"python backend/app.py\" \"npm run dev --prefix frontend\"",
+    "backend": "node scripts/check-expiration.js && python backend/app.py",
+    "frontend": "npm run dev --prefix frontend",
+    "build": "npm run build --prefix frontend",
+    "prestart": "node scripts/check-expiration.js",
+    "start": "python -m gunicorn --bind 0.0.0.0:5000 --chdir backend app:app"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.0"
+  }
+}

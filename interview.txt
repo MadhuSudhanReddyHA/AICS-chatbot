@@ -1,0 +1,81 @@
+Interview (Viva) Questions and Answers: AI CS Chatbot
+
+1) What is the project about?
+This project is an AI-assisted CS chatbot that answers computer science questions using a RAG-style knowledge base implemented with TF‑IDF and cosine similarity on curated documents. Frontend is React/Vite/TypeScript; backend is Flask.
+
+2) How does the chatbot generate answers?
+User queries are vectorized using `TfidfVectorizer`. The system computes cosine similarity against stored document vectors, selects relevant documents, extracts sections and code examples, and synthesizes a structured response. If no strong match, it falls back to a generic guidance answer.
+
+3) What libraries power the retrieval?
+`scikit-learn` for `TfidfVectorizer` and `cosine_similarity`; `numpy` for arrays; standard Python for other utilities.
+
+4) Why choose TF‑IDF over embeddings?
+TF‑IDF is simple, fast, and has zero external dependencies. It performs well for well‑structured, textbook‑style content and is easy to explain in interviews. For semantic gaps, you could swap in transformer embeddings later.
+
+5) What is cosine similarity and why use it?
+Cosine similarity measures the angle between two vectors, capturing similarity independent of magnitude. It’s standard for text vector spaces (TF‑IDF) and works well for ranking documents.
+
+6) How is the knowledge base organized?
+Documents have `id`, `title`, `content`, `category`, `tags`, and optional `embedding`. They’re loaded at startup and vectorized once; subsequent searches reuse cached vectors for speed.
+
+7) What endpoints does the backend expose?
+- `GET /health`: service health and document count
+- `POST /chat`: returns a structured answer for a user message
+- `POST /search`: returns top‑k matching documents
+- `GET /topics`: enumerates available CS categories
+
+8) How does the frontend talk to the backend?
+Vite dev server proxies `/api` to `http://localhost:5000`. In production, the frontend can call the backend directly by using the same hostname or reverse proxy rules.
+
+9) How do you run the backend locally?
+Install dependencies: `python -m pip install -r backend/requirements.txt`
+Run: `python backend/app.py`
+Visit: `http://localhost:5000/health`
+
+10) How do you build the frontend?
+From `frontend/`: `npm install` then `npm run build`. The output is in `frontend/dist`.
+
+11) How do you preview the production build?
+From `frontend/`: `npm run preview` and open `http://localhost:4173`.
+
+12) What was fixed to make the backend production‑ready?
+- Docker healthcheck URL corrected from `/api/health` to `/health`
+- Installed `curl` in the image for health probes
+- Ensured reliable `gunicorn` import by running with `--chdir backend`
+- Added `backend/__init__.py` to make the backend a package
+
+13) Why is `CORS` enabled?
+The frontend runs on a different origin during development (Vite dev server). `Flask-CORS` allows the browser to make cross‑origin requests safely.
+
+14) How is error handling implemented?
+Flask error handlers return JSON for 404 and 500. The chat endpoint catches exceptions and returns a structured error payload with logging.
+
+15) How do you scale the backend?
+Use `gunicorn` with multiple workers (CPU‑bound vector ops are modest). For higher throughput, cache vectorizer outputs, enable async workers only if I/O‑bound, and consider a vector DB or transformer embeddings for improved recall.
+
+16) How is logging configured?
+Python `logging` is set at INFO. Key events (search, errors) log to stdout, suitable for containerized environments.
+
+17) What are potential limitations?
+- TF‑IDF is lexical; it may miss semantic matches
+- The knowledge base is static at startup
+- Large, multi‑topic queries may need better chunking and summarization
+
+18) How would you add new knowledge?
+Add new `Document` entries in `_initialize_knowledge_base()` or load from a JSON/CSV file, then refit the vectorizer. Persist vectors if startup time becomes significant.
+
+19) How do you containerize and run it?
+Build image: `docker build -t ai-cs-chatbot:latest .`
+Run: `docker run -p 5000:5000 ai-cs-chatbot:latest`
+Health: container uses `curl` to probe `http://localhost:5000/health`.
+
+20) How do you share the project?
+- Share the Docker image or Dockerfile
+- Share `frontend/dist` and host it on static hosting
+- Provide run instructions (pip + python for backend, or docker run)
+
+21) How do you test the search function quickly?
+POST `http://localhost:5000/search` with `{ "query": "binary search" }` and inspect returned documents and similarity scores.
+
+22) How would you integrate LLM responses later?
+Replace `_generate_rag_response` with a call to an LLM API using the top‑k document contexts. Keep the retrieval layer and guardrails; stream output to the frontend.
